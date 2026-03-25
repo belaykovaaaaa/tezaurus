@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ТЕЗАУРУС — Цифровой сборник терминов</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0d12;
+    --surface: #111420;
+    --surface2: #181d2e;
+    --gold: #c9a84c;
+    --gold-dim: #8a6e30;
+    --gold-glow: rgba(201,168,76,0.15);
+    --text: #e8e2d4;
+    --text-dim: #9b9383;
+    --accent: #4e7fc4;
+    --accent2: #c44e7f;
+    --border: rgba(201,168,76,0.18);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* ── HERO ── */
+  header {
+    position: relative;
+    padding: 80px 40px 60px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    top: -120px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(ellipse, rgba(201,168,76,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-label {
+    font-family: 'Jost', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.35em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.1s;
+  }
+
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(64px, 10vw, 130px);
+    font-weight: 300;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.2s;
+  }
+
+  h1 span {
+    color: var(--gold);
+    font-style: italic;
+  }
+
+  .hero-sub {
+    margin-top: 20px;
+    font-size: 13px;
+    letter-spacing: 0.25em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.35s;
+  }
+
+  .hero-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 32px;
+    padding: 10px 24px;
+    border: 1px solid var(--border);
+    border-radius: 40px;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.45s;
+  }
+
+  .hero-count b {
+    color: var(--gold);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  /* ── SEARCH ── */
+  .search-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11,13,18,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 40px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    position: relative;
+    flex: 1;
+    min-width: 240px;
+  }
+
+  .search-box svg {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold-dim);
+    pointer-events: none;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 12px 16px 12px 44px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Jost', sans-serif;
+    font-size: 14px;
+    font-weight: 300;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-box input::placeholder { color: var(--text-dim); }
+  .search-box input:focus { border-color: var(--gold); }
+
+  .filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'Jost', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .filter-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .filter-btn.active { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    padding: 10px 40px;
+    font-size: 12px;
+    color: var(--text-dim);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  #results-count { color: var(--gold); }
+
+  /* ── MAIN GRID ── */
+  main {
+    padding: 40px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    margin-bottom: 60px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  .section.visible { opacity: 1; transform: translateY(0); }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    min-width: 40px;
+  }
+
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, var(--border), transparent);
+  }
+
+  /* ── CARDS GRID ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+  }
+
+  /* ── TERM CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid rgba(201,168,76,0.1);
+    border-radius: 10px;
+    padding: 20px 22px;
+    cursor: pointer;
+    transition: border-color 0.25s, transform 0.2s, box-shadow 0.25s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--gold), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .card:hover {
+    border-color: var(--gold-dim);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(201,168,76,0.08);
+    background: var(--surface2);
+  }
+
+  .card:hover::before { opacity: 1; }
+  .card.active { border-color: var(--gold); background: var(--surface2); }
+  .card.active::before { opacity: 1; }
+  .card.hidden { display: none; }
+
+  .card-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    color: var(--gold-dim);
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+  }
+
+  .card-term {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--gold);
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+
+  .card-def {
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--text-dim);
+    transition: max-height 0.4s ease, opacity 0.3s;
+    max-height: 80px;
+    overflow: hidden;
+  }
+
+  .card.active .card-def { max-height: 600px; color: var(--text); }
+
+  .card-tag {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+
+  /* TAG COLORS by category */
+  .tag-form { background: rgba(78,127,196,0.12); color: var(--accent); border: 1px solid rgba(78,127,196,0.2); }
+  .tag-comp { background: rgba(196,78,127,0.12); color: var(--accent2); border: 1px solid rgba(196,78,127,0.2); }
+  .tag-fabula { background: rgba(100,180,120,0.12); color: #6db87a; border: 1px solid rgba(100,180,120,0.2); }
+  .tag-genre { background: rgba(201,168,76,0.12); color: var(--gold); border: 1px solid var(--border); }
+  .tag-content { background: rgba(160,100,200,0.12); color: #b87fd4; border: 1px solid rgba(160,100,200,0.2); }
+  .tag-trope { background: rgba(200,120,80,0.12); color: #d4996b; border: 1px solid rgba(200,120,80,0.2); }
+  .tag-syntax { background: rgba(80,180,200,0.12); color: #6bc8d4; border: 1px solid rgba(80,180,200,0.2); }
+  .tag-verse { background: rgba(180,160,100,0.12); color: #c4b86a; border: 1px solid rgba(180,160,100,0.2); }
+  .tag-image { background: rgba(140,180,100,0.12); color: #9dc46a; border: 1px solid rgba(140,180,100,0.2); }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    display: none;
+    text-align: center;
+    padding: 80px 40px;
+    color: var(--text-dim);
+  }
+
+  .empty svg { margin-bottom: 16px; color: var(--gold-dim); }
+  .empty p { font-size: 16px; }
+
+  /* ── FOOTER ── */
+  footer {
+    margin-top: 60px;
+    padding: 30px 40px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-brand {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--gold);
+  }
+
+  .footer-note {
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── SCROLL TOP ── */
+  .scroll-top {
+    position: fixed;
+    bottom: 30px; right: 30px;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.2s;
+    z-index: 200;
+  }
+
+  .scroll-top.show { opacity: 1; }
+  .scroll-top:hover { transform: translateY(-3px); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 600px) {
+    header, main, .search-wrap { padding-left: 20px; padding-right: 20px; }
+    .cards-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 64px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header>
+  <div class="hero-label">Литературоведение · Теория искусства</div>
+  <h1>ТЕ<span>ЗА</span>УРУС</h1>
+  <div class="hero-sub">Цифровой · Сборник терминов</div>
+  <div class="hero-count">
+    <b>123</b> <span>термина для подготовки к экзамену</span>
+  </div>
+</header>
+
+<!-- SEARCH + FILTER -->
+<div class="search-wrap">
+  <div class="search-box">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="text" id="search" placeholder="Поиск термина или определения…" autocomplete="off">
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" data-cat="all">Все</button>
+    <button class="filter-btn" data-cat="form">Форма</button>
+    <button class="filter-btn" data-cat="comp">Композиция</button>
+    <button class="filter-btn" data-cat="fabula">Сюжет</button>
+    <button class="filter-btn" data-cat="genre">Жанр / Род</button>
+    <button class="filter-btn" data-cat="content">Содержание</button>
+    <button class="filter-btn" data-cat="trope">Тропы</button>
+    <button class="filter-btn" data-cat="syntax">Синтаксис</button>
+    <button class="filter-btn" data-cat="verse">Стихосложение</button>
+    <button class="filter-btn" data-cat="image">Образ / Мир</button>
+  </div>
+</div>
+
+<div class="stats-bar">
+  Показано: <span id="results-count">123</span> терминов
+</div>
+
+<!-- MAIN CONTENT -->
+<main id="main"></main>
+
+<div class="empty" id="empty">
+  <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+  </svg>
+  <p>Термины не найдены. Попробуйте другой запрос.</p>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-brand">ТЕЗАУРУС</span>
+  <span class="footer-note">Цифровой сборник · Теория литературы · 123 термина</span>
+</footer>
+
+<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <path d="M18 15l-6-6-6 6"/>
+  </svg>
+</button>
+
+<script>
+const data = [
+  // ── ФОРМА И СОДЕРЖАНИЕ ──
+  {
+    section: "Форма и содержание в искусстве",
+    terms: [
+      { n:1, cat:"form", term:"ТЕЗАУРУС", def:"Сокровище — системный терминологический словарь." },
+      { n:2, cat:"form", term:"ФОРМА", def:"Внешняя, материальная сторона художественного мира («плоть»). Поскольку слово в литературе нематериально — форма неидеальна, несущественна." },
+      { n:3, cat:"form", term:"СОДЕРЖАНИЕ", def:"Внутренняя, идеальная, сущностная сторона художественного мира («душа»)." },
+    ]
+  },
+  // ── ХУДОЖЕСТВЕННЫЙ ОБРАЗ ──
+  {
+    section: "Художественный образ",
+    terms: [
+      { n:4, cat:"image", term:"ХУДОЖЕСТВЕННЫЙ ОБРАЗ", def:"Конкретное, единичное воплощение средствами искусства предмета, процесса, явления. Все образы строятся на художественной условности." },
+      { n:5, cat:"image", term:"ХУДОЖЕСТВЕННАЯ УСЛОВНОСТЬ", def:"Установка на иллюзорность художественного мира, которую принимает и автор, и адресат (читатель). Воспринимает и использует только человек; в каждом искусстве она своя." },
+      { n:6, cat:"image", term:"СЛОВО", def:"Материальный носитель образности." },
+      { n:7, cat:"image", term:"ЛИТЕРАТУРА", def:"Искусство не пространственное, а временное." },
+    ]
+  },
+  // ── КОМПОЗИЦИЯ ──
+  {
+    section: "Композиция",
+    terms: [
+      { n:8,  cat:"comp", term:"КОМПОЗИЦИЯ (архитектоника)", def:"Построение всех частей и элементов художественного мира в соответствии с авторским замыслом и жанром." },
+      { n:9,  cat:"comp", term:"ПОВТОР", def:"Использование автором одних и тех же элементов, приёмов, образов, знаков препинания. Работает на всех уровнях формы и содержания во всех искусствах." },
+      { n:10, cat:"comp", term:"АНТИТЕЗА", def:"Противопоставление по каким-либо принципам, свойствам, качествам. Работает на всех уровнях — от знаков препинания до героев и сюжетов." },
+      { n:11, cat:"comp", term:"ЦЕНТРАЛЬНАЯ КОМПОЗИЦИЯ", def:"Вся образная система выстраивается вокруг одного центрального образа." },
+      { n:12, cat:"comp", term:"КОЛЬЦЕВАЯ КОМПОЗИЦИЯ", def:"Художественный мир автор завершает тем же, чем начинает (знаки препинания, музыка, посвящение, изображённые события, сцена)." },
+      { n:13, cat:"comp", term:"КОМПОЗИЦИОННАЯ ДИХОТОМИЯ", def:"Автор повествует о событиях в разных временных измерениях." },
+      { n:14, cat:"comp", term:"РАМОЧНАЯ КОМПОЗИЦИЯ", def:"Рассказ (рассказы) в рассказе. Одну или несколько историй помещают внутрь других." },
+      { n:15, cat:"comp", term:"РЕТРОСПЕКЦИЯ", def:"Автор переносит читателя в прошлое, описывая события, произошедшие до начала основной истории." },
+      { n:16, cat:"comp", term:"ФУТУРОСПЕКЦИЯ", def:"Автор переносит читателя в будущее от описанных событий основной истории." },
+      { n:17, cat:"comp", term:"РЕТАРДАЦИЯ", def:"Короткий временной эпизод автор в гиперболе представляет как протяжённый или остановившийся." },
+    ]
+  },
+  // ── СЮЖЕТ И ФАБУЛА ──
+  {
+    section: "Построение событийного ряда",
+    terms: [
+      { n:18, cat:"fabula", term:"ФАБУЛА", def:"События в прямой последовательности; комбинация мотивов." },
+      { n:19, cat:"fabula", term:"«БРОДЯЧАЯ» ФАБУЛА", def:"Событийная схема, повторяющаяся в разных эпохах у разных народов." },
+      { n:20, cat:"fabula", term:"МОТИВ", def:"Устойчивая модель отношений — минимальная единица событийного ряда." },
+      { n:21, cat:"fabula", term:"«БРОДЯЧИЙ» МОТИВ", def:"Устойчивая модель отношений (по Веселовскому), многократно повторяющаяся в реальной жизни, зафиксированная в сознании и воплощённая в искусстве разных эпох и народов." },
+      { n:22, cat:"fabula", term:"СЮЖЕТ", def:"Событийный ряд произведения в том виде, который воспринимает читатель / зритель / слушатель. Обработка автором фабулы или комбинации фабул по авторскому замыслу." },
+      { n:23, cat:"fabula", term:"КОНФЛИКТ", def:"По Гегелю — нарушение всякого нормального состояния." },
+    ]
+  },
+  // ── СЮЖЕТНЫЕ ЭЛЕМЕНТЫ ──
+  {
+    section: "Композиционно-сюжетные элементы",
+    terms: [
+      { n:24, cat:"fabula", term:"КОМПОЗИЦИОННО-СЮЖЕТНЫЕ ЭЛЕМЕНТЫ", def:"По существу — фазы развития конфликта от завязки до развязки, плюс внеконфликтные фазы (пролог, экспозиция, эпилог)." },
+      { n:25, cat:"fabula", term:"ПРОЛОГ", def:"Предыстория, где ещё нет центрального конфликта. Отдельный рассказ, может иметь самостоятельный сюжет." },
+      { n:26, cat:"fabula", term:"ЭПИЛОГ", def:"Постистория — центрального конфликта уже нет. Краткое изложение последующих событий." },
+      { n:27, cat:"fabula", term:"ЭКСПОЗИЦИЯ", def:"Предшествует завязке; основного сюжета ещё нет. Автор подводит читателя к восприятию конфликта." },
+      { n:28, cat:"fabula", term:"ЗАВЯЗКА", def:"Элемент, где оформляется центральный конфликт и нарушается нормальное состояние. Именно с неё действие получает направление." },
+      { n:29, cat:"fabula", term:"РАЗВИТИЕ ДЕЙСТВИЯ", def:"Самая большая часть произведения, подводящая к разрешению конфликта." },
+      { n:30, cat:"fabula", term:"КУЛЬМИНАЦИЯ", def:"Элемент, где конфликт уже не может существовать как конфликт и требует незамедлительного разрешения. Не обязательно самый яркий эпизод." },
+      { n:31, cat:"fabula", term:"РАЗВЯЗКА", def:"Элемент, где конфликт разрешается или снимается." },
+    ]
+  },
+  // ── ЛИТЕРАТУРНЫЙ РОД ──
+  {
+    section: "Литературный род",
+    terms: [
+      { n:32, cat:"genre", term:"ЛИТЕРАТУРНЫЙ РОД", def:"Одна из 4 групп литературных (фольклорных) произведений, объединённых едиными принципами воплощения в слове авторского замысла." },
+      { n:33, cat:"genre", term:"ЭПОС", def:"Автор говорит обо всём как бы «со стороны». Объект — «не я» автора. По условию сюжетен." },
+      { n:34, cat:"genre", term:"ЛИРИКА", def:"Антипод эпоса: автор говорит как бы «из самого себя». Лирика ≠ поэзия." },
+      { n:35, cat:"genre", term:"ДРАМА", def:"Субъектно-объектные отношения. Автор вне повествования; единственное средство выражения его отношения — ремарка." },
+      { n:36, cat:"genre", term:"ЛИРОЭПОС", def:"Смежный род литературы, находящийся на пересечении лирики и эпоса." },
+    ]
+  },
+  // ── ЖАНР ──
+  {
+    section: "Жанр",
+    terms: [
+      { n:37, cat:"genre", term:"ЖАНР", def:"Вид литературного произведения, обладающий набором постоянных (конститутивных) и переменных признаков внутри рода." },
+      { n:38, cat:"genre", term:"НОВЕЛЛА", def:"Жанровый вариант рассказа. Развязка строится по принципу антитезы." },
+      { n:39, cat:"genre", term:"ОКТАВА", def:"8 стихов, рифмовка: АбАбАббб." },
+      { n:40, cat:"genre", term:"ТРИОЛЕТ", def:"Поэтический жанр из 8 стихов с особой схемой повторения строк." },
+      { n:41, cat:"genre", term:"ТЕРЦИНА", def:"Состоит из терцетов и моностиха в финале." },
+      { n:42, cat:"genre", term:"СОНЕТ", def:"Трёхчастная композиция с логической структурой: тезис — антитезис — синтез." },
+      { n:43, cat:"genre", term:"АНОМАЛЬНЫЙ СОНЕТ", def:"Нарушаются все признаки сонета, кроме одного." },
+      { n:44, cat:"genre", term:"КОЛЫБЕЛЬНАЯ", def:"Функциональный жанр: воспринимается неэстетически, функция — психофизиологическая." },
+    ]
+  },
+  // ── ИЗОБРАЖЁННЫЙ МИР ──
+  {
+    section: "Изображённый мир",
+    terms: [
+      { n:45, cat:"image", term:"ИЗОБРАЖЁННЫЙ МИР", def:"Все предметы, воспринимаемые зрительно (в словесном искусстве — лишь воображаемые как зрительные)." },
+      { n:46, cat:"image", term:"ПОРТРЕТ", def:"Изображение плоти живого или мёртвого существа." },
+      { n:47, cat:"image", term:"ЛИК", def:"Лицо, в котором явно проявляется первообраз." },
+      { n:48, cat:"image", term:"ОБРАЗИНА", def:"Образ человека, лишённого человеческого (или божественного) лица." },
+      { n:49, cat:"image", term:"ПЕЙЗАЖ", def:"Изображение естественного ландшафта, за вычетом живых существ и рукотворных предметов." },
+      { n:50, cat:"image", term:"МИР ВЕЩЕЙ", def:"Все предметы, независимо от материалов, функций и габаритов, сделанные или обработанные человеком." },
+    ]
+  },
+  // ── СОДЕРЖАНИЕ ──
+  {
+    section: "Содержание литературного произведения",
+    terms: [
+      { n:51, cat:"content", term:"СОДЕРЖАНИЕ ЛИТЕРАТУРНОГО ПРОИЗВЕДЕНИЯ", def:"Внутреннее наполнение художественного произведения." },
+      { n:52, cat:"content", term:"МИРООЦЕНКА", def:"Авторская система ценностей." },
+      { n:53, cat:"content", term:"МОНОЛОГИЗМ", def:"Принцип организации художественной речи, при котором все говорящие субъекты изъясняются в единой речевой манере — речь недифференцирована." },
+      { n:54, cat:"content", term:"РАЗНОРЕЧЬЕ", def:"Антипод монологизма: говорящие субъекты изъясняются в качественно различающихся манерах." },
+      { n:55, cat:"verse", term:"СТИХ (ритмический отрезок)", def:"Ритмический отрезок поэтического текста." },
+      { n:56, cat:"verse", term:"ВЕРЛИБР", def:"Свободный стих — переход между поэзией и прозой; относится к поэзии." },
+    ]
+  },
+  // ── СТИХОСЛОЖЕНИЕ ──
+  {
+    section: "Системы стихосложения",
+    terms: [
+      { n:57, cat:"verse", term:"ЕДИНИЦА ИЗМЕРЕНИЯ СТИХА", def:"Сильный слог." },
+      { n:58, cat:"verse", term:"ДЕКЛАМАЦИОННАЯ ТОНИКА", def:"Устанавливается тонический регламент на количество сильных слогов." },
+      { n:59, cat:"verse", term:"НАРОДНАЯ ТОНИКА", def:"Строгого регламента на постановку сильных слогов и ритмических пауз нет, так как текст поётся." },
+      { n:60, cat:"verse", term:"СТОПА", def:"В силлабо-тонике — единица измерения стиха: устойчивое сочетание сильных и слабых слогов в определённом количестве и последовательности." },
+      { n:61, cat:"verse", term:"РАЗМЕР СТИХА", def:"Длина его стоп." },
+      { n:62, cat:"verse", term:"ПИРРИХИЙ", def:"Двусложная стопа без сильного слога." },
+      { n:63, cat:"verse", term:"СПОНДЕЙ", def:"Двусложная стопа с двумя сильными слогами." },
+      { n:64, cat:"verse", term:"КЛАУЗУЛА", def:"Слоги в стихе, начиная с последнего сильного (или последний слог, если он сильный)." },
+      { n:65, cat:"verse", term:"РИФМА", def:"Созвучие концовок стихов." },
+    ]
+  },
+  // ── СИНТАКСИС ──
+  {
+    section: "Синтаксические средства",
+    terms: [
+      { n:66, cat:"syntax", term:"СИНТАКСИЧЕСКИЙ КЛИМАКС", def:"Градация: каждый последующий элемент синтаксической конструкции обладает большей степенью выражения какого-либо качества." },
+      { n:67, cat:"syntax", term:"СИНТАКСИЧЕСКИЙ АНТИКЛИМАКС", def:"Каждый последующий элемент несёт меньшую образную нагрузку, чем предыдущий." },
+      { n:68, cat:"syntax", term:"ЭЛЛИПС", def:"Пропуск подразумеваемого слова." },
+      { n:69, cat:"syntax", term:"СИЛЛИПС / СИЛЛИПСИС", def:"В единой синтаксической конструкции (обычно перечислительной) как однородные используются слова с разнокачественными характеристиками, признаками, предметами." },
+      { n:70, cat:"syntax", term:"АНАФОРА", def:"Единоначатие — повтор слова или группы слов в начале смежных отрезков речи." },
+      { n:71, cat:"syntax", term:"ЭПИФОРА", def:"Единозаканчивание — повтор в конце смежных отрезков речи." },
+      { n:72, cat:"syntax", term:"СИМПЛОКА", def:"Сочетание анафоры и эпифоры." },
+      { n:73, cat:"syntax", term:"РЕФРЕН", def:"Периодически повторяющийся элемент, обладающий относительной самостоятельностью, в постпозиции." },
+      { n:74, cat:"syntax", term:"ИНВЕРСИЯ", def:"Нарушение прямого порядка слов, установленного синтаксическими нормами языка." },
+      { n:75, cat:"syntax", term:"МНОГОСОЮЗИЕ", def:"Повышенное использование союзов там, где возможно их опустить." },
+      { n:76, cat:"syntax", term:"БЕССОЮЗИЕ", def:"Пропуск уместных союзов." },
+      { n:77, cat:"syntax", term:"ТАВТОЛОГИЯ", def:"Повтор одних и тех же или однокоренных слов." },
+      { n:78, cat:"syntax", term:"ПЛЕОНАЗМ", def:"Повтор одного смысла разными словами." },
+      { n:79, cat:"verse", term:"СТРОФА", def:"Построение поэтического текста в определённом количестве стихов с определённой рифмовкой." },
+      { n:80, cat:"verse", term:"СТИХ (строка)", def:"Стихотворная строка." },
+      { n:81, cat:"verse", term:"ДВУСТИХ", def:"Двустишие." },
+    ]
+  },
+  // ── ПАФОС И ИДЕЯ ──
+  {
+    section: "Тема, идея, пафос",
+    terms: [
+      { n:82, cat:"content", term:"ТЕМА", def:"Предмет разговора автора с читателем." },
+      { n:83, cat:"content", term:"ТЕМАТИКА", def:"Совокупность тем произведения." },
+      { n:84, cat:"content", term:"ПРОБЛЕМАТИКА", def:"Вопрос (вопросы), который автор задаёт себе и читателю на основе темы; ракурс освещения темы." },
+      { n:85, cat:"content", term:"ПАФОС", def:"Эмоциональное наполнение произведения. Серьёзен ли автор? Да — возвышенный пафос. Нет — комический. Виды: трагический, героический, сентиментальный, драматический, романтический." },
+      { n:86, cat:"verse", term:"КАТРЕН", def:"Четверостишие." },
+      { n:87, cat:"content", term:"ДОМИНАНТА ХУДОЖЕСТВЕННОГО ТЕКСТА", def:"Преобладание одних принципов, средств, приёмов над другими, определяющее специфику художественного мира." },
+      { n:88, cat:"content", term:"ПРОБЛЕМАТИКА (ракурс)", def:"Ракурс освещения темы." },
+      { n:89, cat:"content", term:"ИДЕЯ", def:"Рациональное ядро произведения." },
+    ]
+  },
+  // ── ТРОПЫ ──
+  {
+    section: "Тропы",
+    terms: [
+      { n:90, cat:"trope", term:"ОНОМАТОПЕЯ", def:"Имитация языковыми средствами звуков невербального порядка, издаваемых животными, неживыми предметами, человеком." },
+      { n:91, cat:"trope", term:"ЭМБЛЕМА", def:"Знак, указывающий на скрытую единичную сущность предмета, процесса, явления." },
+      { n:92, cat:"trope", term:"СИМВОЛ", def:"Знак, скрывающий многозначную сущность предмета." },
+      { n:93, cat:"trope", term:"ЭВФЕМИЗМ", def:"Смягчение формы изображения чего-либо трагического, комического, безобразного." },
+      { n:94, cat:"image", term:"ПЕРСОНАЖ", def:"Любое действующее лицо художественного произведения." },
+      { n:95, cat:"image", term:"ТИП", def:"Образ героя, созданный на основе обобщённых данных: происхождение, положение, род занятий, способности, черты поведения и внешности." },
+      { n:96, cat:"image", term:"«БРОДЯЧИЙ» ТИП", def:"Образ героя, появляющийся в искусстве разных эпох и народов." },
+      { n:97, cat:"image", term:"ХАРАКТЕР", def:"Образ, построенный на основе типа, в котором раскрываются сугубо индивидуальные личностные черты поведения." },
+      { n:98, cat:"image", term:"ПСИХОЛОГИЧЕСКИЙ ОБРАЗ", def:"Отражение чувств и мыслей персонажей / автора, его эмоционального и рационального отношения к предметам / процессам / явлениям." },
+      { n:99, cat:"image", term:"ИНТРОСПЕКЦИЯ", def:"Наблюдение за собой, самораскрытие в дневниках, письмах, сновидениях." },
+      { n:100, cat:"trope", term:"ТРОП", def:"Слово, сочетание слов или весь текст, употреблённые НЕ в прямом значении (или в нетрадиционном контексте)." },
+      { n:101, cat:"trope", term:"МЕТАФОРА", def:"Скрытое сравнение: объект, который сравнивают, не назван, а объект, с которым сравнивают, нельзя понимать буквально." },
+      { n:102, cat:"trope", term:"АЛЛЕГОРИЯ", def:"Иносказание: по наглядной иллюстрации читатель должен догадаться о скрытой сущности предмета." },
+      { n:103, cat:"image", term:"ПСИХОЛОГИЗМ", def:"Способ создания образов героев, заключающийся в раскрытии их внутреннего мира." },
+      { n:104, cat:"content", term:"АВТОРСКАЯ СИСТЕМА ЦЕННОСТЕЙ", def:"Субъективное отношение ко всему." },
+      { n:105, cat:"content", term:"НОРМА", def:"То, что автор не отрицает; то, что он принимает и что ему нравится." },
+      { n:106, cat:"content", term:"АВТОРСКИЙ ИДЕАЛ", def:"То, что выше нормы; максимум шкалы авторских ценностей: то, о чём он мечтает, от чего ни при каких условиях не откажется." },
+      { n:107, cat:"content", term:"АНТИИДЕАЛ АВТОРА", def:"То, что автор не любит / избегает / не принимает ни при каком условии." },
+      { n:108, cat:"content", term:"МИРОЧУВСТВИЕ", def:"Эмоциональное отношение ко всему." },
+      { n:109, cat:"content", term:"МИРООСМЫСЛЕНИЕ", def:"Рациональное отношение ко всему." },
+      { n:110, cat:"content", term:"МИРООЦЕНКА (расширенная)", def:"Соотнесение всех явлений жизни с собственными представлениями о норме и идеале." },
+      { n:111, cat:"trope", term:"АЛЛИТЕРАЦИЯ", def:"Повторение одних и тех же или одинаковых по способу образования согласных." },
+      { n:112, cat:"trope", term:"АССОНАНС", def:"Повторение одних и тех же или одинаковых по способу образования гласных." },
+      { n:113, cat:"syntax", term:"АНАДИПЛОСИС", def:"Последующий элемент текста начинается с того же слова (элемента), которым заканчивался предыдущий." },
+      { n:114, cat:"trope", term:"ГИПЕРБОЛА", def:"Явное преувеличение признаков, свойств, качеств." },
+      { n:115, cat:"trope", term:"ЛИТОТА", def:"Явное преуменьшение признаков, свойств, качеств." },
+      { n:116, cat:"trope", term:"ОЛИЦЕТВОРЕНИЕ", def:"Перенос свойств и качеств человека на животных или неживые предметы." },
+      { n:117, cat:"trope", term:"ЗООМОРФИЗМ", def:"Перенос признаков животных на человека или неживые предметы." },
+      { n:118, cat:"trope", term:"ЭПИТЕТ", def:"Определение предметов, где определяющее слово употреблено не в прямом или нетрадиционном значении." },
+      { n:119, cat:"trope", term:"ХУДОЖЕСТВЕННОЕ СРАВНЕНИЕ", def:"Сравнение, в котором названы оба признака; тот, с которым сравнивают, нельзя понимать буквально." },
+      { n:120, cat:"trope", term:"МЕТОНИМИЯ", def:"Подмена названия предмета названием материала, качества, пространства, времени, статуса или функции этого предмета." },
+      { n:121, cat:"trope", term:"СИНЕКДОХА", def:"Подмена названия предмета по его части." },
+      { n:122, cat:"trope", term:"ГРОТЕСК", def:"Качество предмета доводится до абсурда, до невозможного максимума; как правило, создаётся комический эффект." },
+      { n:123, cat:"trope", term:"ОКСЮМОРОН", def:"Соединение взаимоисключающих признаков / элементов / качеств в одном образе." },
+    ]
+  },
+];
+
+const CAT_LABELS = {
+  form:"Форма",comp:"Композиция",fabula:"Сюжет",genre:"Жанр/Род",
+  content:"Содержание",trope:"Тропы",syntax:"Синтаксис",verse:"Стихосложение",image:"Образ/Мир"
+};
+
+function buildDOM() {
+  const main = document.getElementById('main');
+  data.forEach((sec, si) => {
+    const sEl = document.createElement('div');
+    sEl.className = 'section';
+    sEl.dataset.section = si;
+    sEl.innerHTML = `
+      <div class="section-header">
+        <span class="section-num">§ ${String(si+1).padStart(2,'0')}</span>
+        <span class="section-title">${sec.section}</span>
+        <span class="section-line"></span>
+      </div>
+      <div class="cards-grid" id="grid-${si}"></div>`;
+    main.appendChild(sEl);
+
+    const grid = sEl.querySelector(`#grid-${si}`);
+    sec.terms.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.cat = t.cat;
+      card.dataset.n = t.n;
+      card.dataset.term = t.term.toLowerCase();
+      card.dataset.def = t.def.toLowerCase();
+      card.innerHTML = `
+        <div class="card-num">№ ${t.n}</div>
+        <div class="card-term">${t.term}</div>
+        <div class="card-def">${t.def}</div>
+        <span class="card-tag tag-${t.cat}">${CAT_LABELS[t.cat]}</span>`;
+      card.addEventListener('click', () => card.classList.toggle('active'));
+      grid.appendChild(card);
+    });
+  });
+}
+
+// ── SEARCH + FILTER ──
+let currentCat = 'all';
+let currentSearch = '';
+
+function applyFilters() {
+  const cards = document.querySelectorAll('.card');
+  let count = 0;
+  cards.forEach(c => {
+    const matchCat = currentCat === 'all' || c.dataset.cat === currentCat;
+    const matchSearch = !currentSearch ||
+      c.dataset.term.includes(currentSearch) ||
+      c.dataset.def.includes(currentSearch) ||
+      c.dataset.n === currentSearch;
+    const visible = matchCat && matchSearch;
+    c.classList.toggle('hidden', !visible);
+    if (visible) count++;
+  });
+
+  // hide empty sections
+  document.querySelectorAll('.section').forEach(sec => {
+    const hasVisible = [...sec.querySelectorAll('.card')].some(c => !c.classList.contains('hidden'));
+    sec.style.display = hasVisible ? '' : 'none';
+  });
+
+  document.getElementById('results-count').textContent = count;
+  document.getElementById('empty').style.display = count === 0 ? 'block' : 'none';
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentCat = btn.dataset.cat;
+    applyFilters();
+  });
+});
+
+document.getElementById('search').addEventListener('input', e => {
+  currentSearch = e.target.value.toLowerCase().trim();
+  applyFilters();
+});
+
+// ── INTERSECTION OBSERVER ──
+function observeSections() {
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.section').forEach(s => io.observe(s));
+}
+
+// ── SCROLL TOP ──
+window.addEventListener('scroll', () => {
+  document.getElementById('scrollTop').classList.toggle('show', window.scrollY > 400);
+});
+
+buildDOM();
+observeSections();
+</script>
+</body>
+</html>
